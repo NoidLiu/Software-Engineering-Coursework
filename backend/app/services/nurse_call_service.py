@@ -204,3 +204,9 @@ async def escalate_call(
         },
     )
     return call
+
+
+async def delete_call(session: AsyncSession, *, call_id: int) -> None:
+    call = await get_call(session, call_id)
+    await session.delete(call)
+    await session.commit()

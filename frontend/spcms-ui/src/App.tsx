@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { useAuth } from "./hooks/useAuth";
+import AdminMaintenance from "./pages/AdminMaintenance";
 import AdminUsers from "./pages/AdminUsers";
 import ClinicalInsights from "./pages/ClinicalInsights";
 import LoginPage from "./pages/LoginPage";
@@ -60,6 +61,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["admin"]}>
               <AdminUsers />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/operations"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminMaintenance />
             </ProtectedRoute>
           }
         />

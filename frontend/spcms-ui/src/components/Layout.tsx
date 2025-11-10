@@ -25,6 +25,7 @@ const roleNavItems: Record<string, Array<{ path: string; label: string }>> = {
   ],
   admin: [
     { path: "/admin/users", label: "User Directory" },
+    { path: "/admin/operations", label: "Operations" },
     { path: "/nurse", label: "Nurse Center" },
     { path: "/profile", label: "Directory" }
   ]

@@ -48,6 +48,15 @@ async def list_clinician_appointments(session: AsyncSession, clinician_id: int) 
     return result.scalars().all()
 
 
+async def list_all_appointments(session: AsyncSession) -> Sequence[Appointment]:
+    result = await session.execute(
+        select(Appointment)
+        .options(selectinload(Appointment.clinician), selectinload(Appointment.patient))
+        .order_by(Appointment.scheduled_for.desc())
+    )
+    return result.scalars().all()
+
+
 async def get_appointment(session: AsyncSession, appointment_id: int) -> Appointment | None:
     result = await session.execute(
         select(Appointment)
@@ -68,3 +77,8 @@ async def update_appointment_status(
     await session.commit()
     await session.refresh(appointment, attribute_names=["clinician", "patient"])
     return appointment
+
+
+async def delete_appointment(session: AsyncSession, appointment: Appointment) -> None:
+    await session.delete(appointment)
+    await session.commit()

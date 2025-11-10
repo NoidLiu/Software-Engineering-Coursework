@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_current_user, get_db, require_roles
@@ -117,3 +117,23 @@ async def escalate_call(
         escalation_target=payload.target,
     )
     return to_schema(call)
+
+
+@router.get("/admin", response_model=list[NurseCallRead])
+async def admin_list_calls(
+    session: AsyncSession = Depends(get_db),
+    statuses: list[CallStatus] | None = Query(default=None),
+    _: User = Depends(require_roles(RoleEnum.ADMIN)),
+) -> list[NurseCallRead]:
+    calls = await nurse_call_service.list_calls(session, statuses=statuses)
+    return [to_schema(call) for call in calls]
+
+
+@router.delete("/{call_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_call(
+    call_id: int,
+    session: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles(RoleEnum.ADMIN)),
+) -> Response:
+    await nurse_call_service.delete_call(session, call_id=call_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

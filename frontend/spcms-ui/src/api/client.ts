@@ -5,6 +5,9 @@ const client = axios.create({
   timeout: 10000,
   headers: {
     "Content-Type": "application/json"
+  },
+  paramsSerializer: {
+    indexes: null // render arrays as "?key=value&key=value" so FastAPI parses them correctly
   }
 });
 

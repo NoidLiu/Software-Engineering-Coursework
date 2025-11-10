@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_db, require_roles
@@ -105,3 +105,25 @@ async def update_appointment_status(
         raise AuthorizationError("You may only update your own appointments")
     updated = await appointment_service.update_appointment_status(session, appointment, status=payload.status)
     return to_schema(updated)
+
+
+@router.get("/admin", response_model=list[AppointmentRead])
+async def list_all_appointments(
+    session: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles(RoleEnum.ADMIN)),
+) -> list[AppointmentRead]:
+    appointments = await appointment_service.list_all_appointments(session)
+    return [to_schema(appointment) for appointment in appointments]
+
+
+@router.delete("/{appointment_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_appointment(
+    appointment_id: int,
+    session: AsyncSession = Depends(get_db),
+    _: User = Depends(require_roles(RoleEnum.ADMIN)),
+) -> Response:
+    appointment = await appointment_service.get_appointment(session, appointment_id)
+    if not appointment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Appointment not found")
+    await appointment_service.delete_appointment(session, appointment)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

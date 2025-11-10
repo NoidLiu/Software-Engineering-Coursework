@@ -76,7 +76,7 @@ Step-by-Step Usage
 1. **Backend**
    ```bash
    cd backend
-   python -m venv .venv
+   python -m venv .venv # Once
    .\.venv\Scripts\activate
    pip install -r requirements.txt # Once
    uvicorn app.main:app --reload
