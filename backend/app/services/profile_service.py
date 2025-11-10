@@ -46,9 +46,10 @@ async def get_profile(user_id: int) -> ProfileDocument:
 
 async def upsert_profile(user_id: int, payload: dict[str, Any]) -> ProfileDocument:
     data = await _read_profiles()
-    merged = {**data.get(str(user_id), {}), **payload, "user_id": user_id}
+    defaults = {"preferences": {}, "notification_channels": [], "consent": {}}
+    existing = data.get(str(user_id), {})
+    merged = {**defaults, **existing, **payload, "user_id": user_id}
     profile = ProfileDocument(**merged)
     data[str(user_id)] = profile.model_dump()
     await _write_profiles(data)
     return profile
-

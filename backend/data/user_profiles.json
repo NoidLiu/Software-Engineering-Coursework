@@ -65,5 +65,31 @@
     "consent": {
       "receive_alerts": true
     }
+  },
+  "5": {
+    "user_id": 5,
+    "preferences": {
+      "theme": "dark",
+      "language": "en-US",
+      "quick_actions": [
+        "call-nurse",
+        "meal-order"
+      ]
+    },
+    "notification_channels": [
+      "mobile-app",
+      "bedside-panel"
+    ],
+    "consent": {}
+  },
+  "6": {
+    "user_id": 6,
+    "preferences": {
+      "default_view": "chronological"
+    },
+    "notification_channels": [
+      "email"
+    ],
+    "consent": {}
   }
 }

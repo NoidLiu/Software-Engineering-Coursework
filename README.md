@@ -95,7 +95,7 @@ Step-by-Step Usage
    - Patient portal: `patient.alvarez / PatientPortal!23`
    - Patient portal (additional sample): `patient.nguyen / PatientPortal!45`
    - Nurse command center: `nurse.johnson / NurseCommand!23`
-   - Clinical insights: `clinician.tan / ClinicianInsight!23`
+   - Clinician insights: `clinician.tan / ClinicianInsight!23`
    - Clinician insights (additional sample): `clinician.singh / ClinicianInsight!45`
    - Administrator: `admin / 123`
 
