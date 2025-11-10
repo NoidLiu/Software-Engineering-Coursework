@@ -14,7 +14,7 @@
 The service auto-seeds SQLite (`data/metro_health.db`) and JSON profiles on startup. Environment variables can override defaults via `.env`.
 
 ## Frontend Experience
-1. `cd frontend/metro-health-ui`
+1. `cd frontend/spcms-ui`
 2. `npm install`
 3. `cp .env.example .env` and adjust `VITE_API_URL` if proxying
 4. `npm run dev`

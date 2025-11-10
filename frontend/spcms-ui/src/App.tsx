@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { useAuth } from "./hooks/useAuth";
+import AdminUsers from "./pages/AdminUsers";
 import ClinicalInsights from "./pages/ClinicalInsights";
 import LoginPage from "./pages/LoginPage";
 import NotFound from "./pages/NotFound";
@@ -41,7 +42,7 @@ export default function App() {
         <Route
           path="/clinical"
           element={
-            <ProtectedRoute allowedRoles={["clinician", "admin"]}>
+            <ProtectedRoute allowedRoles={["clinician"]}>
               <ClinicalInsights />
             </ProtectedRoute>
           }
@@ -51,6 +52,14 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["patient", "nurse", "clinician", "admin"]}>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminUsers />
             </ProtectedRoute>
           }
         />

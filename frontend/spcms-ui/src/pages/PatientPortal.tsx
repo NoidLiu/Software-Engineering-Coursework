@@ -20,6 +20,21 @@ interface NurseCall {
   created_at: string;
 }
 
+interface Appointment {
+  id: number;
+  clinician_id: number;
+  clinician_name?: string;
+  scheduled_for: string;
+  reason: string;
+  status: string;
+}
+
+interface ClinicianSummary {
+  id: number;
+  display_name: string;
+  is_active: boolean;
+}
+
 interface ProfilePayload {
   preferences?: Record<string, unknown>;
   notification_channels?: string[];
@@ -31,19 +46,23 @@ export default function PatientPortal() {
   const [summary, setSummary] = useState<PatientSummary | null>(null);
   const [profile, setProfile] = useState<ProfilePayload | null>(null);
   const [calls, setCalls] = useState<NurseCall[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [clinicians, setClinicians] = useState<ClinicianSummary[]>([]);
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackRating, setFeedbackRating] = useState(5);
   const [callMessage, setCallMessage] = useState("");
   const [callPriority, setCallPriority] = useState("routine");
   const [callCategory, setCallCategory] = useState("other");
+  const [appointmentClinicianId, setAppointmentClinicianId] = useState<number | null>(null);
+  const [appointmentDateTime, setAppointmentDateTime] = useState("");
+  const [appointmentReason, setAppointmentReason] = useState("");
+  const [appointmentError, setAppointmentError] = useState<string | null>(null);
   const [isSubmittingCall, setIsSubmittingCall] = useState(false);
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+  const [isSubmittingAppointment, setIsSubmittingAppointment] = useState(false);
 
   const loadOverview = useCallback(async () => {
-    const [patientResponse, profileResponse] = await Promise.all([
-      apiClient.get("/patients/me"),
-      apiClient.get("/profiles/me")
-    ]);
+    const [patientResponse, profileResponse] = await Promise.all([apiClient.get("/patients/me"), apiClient.get("/profiles/me")]);
     setSummary(patientResponse.data);
     setProfile(profileResponse.data);
   }, []);
@@ -62,14 +81,51 @@ export default function PatientPortal() {
     }
   }, [isPatient]);
 
+  const loadAppointments = useCallback(async () => {
+    if (!isPatient) {
+      setAppointments([]);
+      return;
+    }
+    try {
+      const response = await apiClient.get("/appointments/mine");
+      setAppointments(response.data);
+    } catch (error) {
+      console.warn("Unable to load appointments", error);
+      setAppointments([]);
+    }
+  }, [isPatient]);
+
+  const loadClinicians = useCallback(async () => {
+    if (!isPatient) {
+      setClinicians([]);
+      return;
+    }
+    try {
+      const response = await apiClient.get("/users/clinicians");
+      const active = response.data.filter((entry: ClinicianSummary) => entry.is_active);
+      setClinicians(active);
+      setAppointmentClinicianId((current) => current ?? (active[0]?.id ?? null));
+    } catch (error) {
+      console.warn("Unable to load clinicians", error);
+      setClinicians([]);
+    }
+  }, [isPatient]);
+
   useEffect(() => {
     loadOverview();
     loadCalls();
   }, [loadOverview, loadCalls]);
 
-  const openCalls = useMemo(
-    () => calls.filter((call) => call.status !== "resolved"),
-    [calls]
+  useEffect(() => {
+    loadAppointments();
+    loadClinicians();
+  }, [loadAppointments, loadClinicians]);
+
+  const openCalls = useMemo(() => calls.filter((call) => call.status !== "resolved"), [calls]);
+
+  const upcomingAppointments = useMemo(
+    () => appointments.filter((appointment) => appointment.status !== "completed" && appointment.status !== "canceled"),
+    [appointments]
   );
 
   const handleSubmitCall = async (event: FormEvent) => {
@@ -103,6 +159,31 @@ export default function PatientPortal() {
       setFeedbackMessage("");
     } finally {
       setIsSubmittingFeedback(false);
+    }
+  };
+
+  const handleSubmitAppointment = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!appointmentClinicianId || !appointmentDateTime) {
+      setAppointmentError("Select a clinician and time before submitting.");
+      return;
+    }
+    setAppointmentError(null);
+    setIsSubmittingAppointment(true);
+    try {
+      await apiClient.post("/appointments", {
+        clinician_id: appointmentClinicianId,
+        scheduled_for: new Date(appointmentDateTime).toISOString(),
+        reason: appointmentReason || "General consultation"
+      });
+      setAppointmentReason("");
+      setAppointmentDateTime("");
+      await loadAppointments();
+    } catch (error) {
+      console.error(error);
+      setAppointmentError("Unable to schedule appointment. Try again.");
+    } finally {
+      setIsSubmittingAppointment(false);
     }
   };
 
@@ -146,11 +227,7 @@ export default function PatientPortal() {
             <form className="grid" style={{ gap: "1rem" }} onSubmit={handleSubmitCall}>
               <div style={{ display: "grid", gap: "0.5rem" }}>
                 <label>Reason for request</label>
-                <select
-                  value={callCategory}
-                  onChange={(event) => setCallCategory(event.target.value)}
-                  style={selectStyle}
-                >
+                <select value={callCategory} onChange={(event) => setCallCategory(event.target.value)} style={selectStyle}>
                   <option value="assistance">General assistance</option>
                   <option value="medication">Medication</option>
                   <option value="pain">Pain management</option>
@@ -160,11 +237,7 @@ export default function PatientPortal() {
               </div>
               <div style={{ display: "grid", gap: "0.5rem" }}>
                 <label>Priority</label>
-                <select
-                  value={callPriority}
-                  onChange={(event) => setCallPriority(event.target.value)}
-                  style={selectStyle}
-                >
+                <select value={callPriority} onChange={(event) => setCallPriority(event.target.value)} style={selectStyle}>
                   <option value="routine">Routine</option>
                   <option value="urgent">Urgent</option>
                   <option value="emergent">Emergent</option>
@@ -223,9 +296,98 @@ export default function PatientPortal() {
               </div>
             )}
           </section>
+
+          <section className="grid" style={{ gap: "1.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+            <div className="card" style={{ display: "grid", gap: "1rem" }}>
+              <header>
+                <h3 style={{ margin: 0 }}>Book Clinician Appointment</h3>
+                <p style={{ margin: "0.4rem 0 0", color: "#5f6c83" }}>
+                  Send a direct consult request to the care team for medication questions or discharge planning.
+                </p>
+              </header>
+              <form className="grid" style={{ gap: "0.75rem" }} onSubmit={handleSubmitAppointment}>
+                <label style={{ display: "grid", gap: "0.4rem" }}>
+                  <span>Clinician</span>
+                  <select
+                    value={appointmentClinicianId ?? ""}
+                    onChange={(event) => setAppointmentClinicianId(Number(event.target.value))}
+                    style={selectStyle}
+                    required
+                  >
+                    <option value="" disabled>
+                      Select available clinician
+                    </option>
+                    {clinicians.map((clinician) => (
+                      <option key={clinician.id} value={clinician.id}>
+                        {clinician.display_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label style={{ display: "grid", gap: "0.4rem" }}>
+                  <span>Date &amp; time</span>
+                  <input
+                    type="datetime-local"
+                    value={appointmentDateTime}
+                    onChange={(event) => setAppointmentDateTime(event.target.value)}
+                    style={selectStyle}
+                    required
+                  />
+                </label>
+                <label style={{ display: "grid", gap: "0.4rem" }}>
+                  <span>Reason or goal</span>
+                  <textarea
+                    rows={3}
+                    value={appointmentReason}
+                    onChange={(event) => setAppointmentReason(event.target.value)}
+                    style={textareaStyle}
+                    placeholder="Let your clinician know what you would like to discuss"
+                  />
+                </label>
+                {appointmentError && <div className="pill danger">{appointmentError}</div>}
+                <button type="submit" style={primaryButton} disabled={isSubmittingAppointment}>
+                  {isSubmittingAppointment ? "Sending..." : "Request Appointment"}
+                </button>
+              </form>
+            </div>
+
+            <div className="card" style={{ display: "grid", gap: "0.9rem" }}>
+              <header>
+                <h3 style={{ margin: 0 }}>Upcoming appointments</h3>
+                <p style={{ margin: "0.35rem 0 0", color: "#5f6c83" }}>
+                  Clinician confirmations post here. Ask your nurse if you need to adjust times.
+                </p>
+              </header>
+              {upcomingAppointments.length === 0 ? (
+                <p style={{ margin: 0 }}>No scheduled visits yet.</p>
+              ) : (
+                <div className="grid" style={{ gap: "0.75rem" }}>
+                  {upcomingAppointments.map((appointment) => (
+                    <article
+                      key={appointment.id}
+                      style={{
+                        border: "1px solid #d9e2f1",
+                        borderRadius: "14px",
+                        padding: "0.9rem 1rem",
+                        background: "#fdfdff",
+                        display: "grid",
+                        gap: "0.4rem"
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <strong>{appointment.clinician_name ?? "Clinician TBD"}</strong>
+                        <StatusPill value={appointment.status} />
+                      </div>
+                      <span style={{ fontSize: "0.9rem", color: "#475569" }}>{appointment.reason}</span>
+                      <small style={{ color: "#7b8797" }}>{new Date(appointment.scheduled_for).toLocaleString()}</small>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
         </>
       )}
-
 
       <section className="card" style={{ display: "grid", gap: "1rem" }}>
         <header>
@@ -237,13 +399,7 @@ export default function PatientPortal() {
         <form className="grid" style={{ gap: "1rem" }} onSubmit={handleSubmitFeedback}>
           <label style={{ display: "grid", gap: "0.5rem" }}>
             <span>Rating</span>
-            <input
-              type="range"
-              min={1}
-              max={5}
-              value={feedbackRating}
-              onChange={(event) => setFeedbackRating(Number(event.target.value))}
-            />
+            <input type="range" min={1} max={5} value={feedbackRating} onChange={(event) => setFeedbackRating(Number(event.target.value))} />
             <span style={{ color: "#1F5AFF", fontWeight: 600 }}>{feedbackRating} / 5</span>
           </label>
           <label style={{ display: "grid", gap: "0.5rem" }}>

@@ -12,3 +12,9 @@
 - **Data:** `feedback` table, audit events, sentiment summary metric.
 - **Validation:** `tests/test_use_cases.py::test_submit_feedback_flow`.
 
+## Schedule Clinician Appointment
+- **Actor:** Patient -> Clinician
+- **Flow:** Patient portal appointment form posts to `POST /appointments`; patient tracks upcoming visits via `/appointments/mine`; assigned clinician confirms/completes using `/appointments/assigned` and `PATCH /appointments/{id}`.
+- **Data:** `appointments` table linked to `patients` + `users`, profile seed data for multiple clinicians.
+- **Validation:** `tests/test_use_cases.py::test_patient_appointment_flow`.
+

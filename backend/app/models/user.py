@@ -28,4 +28,4 @@ class User(Base):
     patient_profile = relationship("Patient", back_populates="user", uselist=False)
     nurse_calls = relationship("NurseCall", back_populates="assigned_nurse", foreign_keys="NurseCall.assigned_nurse_id")
     feedback_received = relationship("Feedback", back_populates="reviews_by")
-
+    clinician_appointments = relationship("Appointment", back_populates="clinician", foreign_keys="Appointment.clinician_id")

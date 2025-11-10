@@ -43,3 +43,31 @@ async def list_users_by_role(session: AsyncSession, role: RoleEnum) -> Sequence[
     result = await session.execute(select(User).where(User.role == role))
     return result.scalars().all()
 
+
+async def list_users(session: AsyncSession) -> Sequence[User]:
+    result = await session.execute(select(User).order_by(User.id))
+    return result.scalars().all()
+
+
+async def update_user(
+    session: AsyncSession,
+    user: User,
+    *,
+    display_name: str | None = None,
+    role: RoleEnum | None = None,
+    is_active: bool | None = None,
+    password: str | None = None,
+) -> User:
+    if display_name is not None:
+        user.display_name = display_name
+    if role is not None:
+        user.role = role
+    if is_active is not None:
+        user.is_active = is_active
+    if password:
+        user.hashed_password = get_password_hash(password)
+
+    session.add(user)
+    await session.commit()
+    await session.refresh(user)
+    return user

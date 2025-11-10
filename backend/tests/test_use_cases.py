@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 
@@ -91,3 +93,42 @@ async def test_submit_feedback_flow(client):
     )
     assert review_resp.status_code == 200
     assert review_resp.json()["status"] == "closed"
+
+
+@pytest.mark.asyncio
+async def test_patient_appointment_flow(client):
+    patient_token = await _login(client, "patient.alvarez", "PatientPortal!23")
+    patient_headers = {"Authorization": f"Bearer {patient_token}"}
+
+    clinician_resp = await client.get("/api/v1/users/clinicians", headers=patient_headers)
+    assert clinician_resp.status_code == 200
+    clinician_id = clinician_resp.json()[0]["id"]
+
+    scheduled_for = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
+    create_resp = await client.post(
+        "/api/v1/appointments",
+        headers=patient_headers,
+        json={"clinician_id": clinician_id, "scheduled_for": scheduled_for, "reason": "Follow up"},
+    )
+    assert create_resp.status_code == 201
+    appointment_id = create_resp.json()["id"]
+    assert create_resp.json()["status"] == "requested"
+
+    mine_resp = await client.get("/api/v1/appointments/mine", headers=patient_headers)
+    assert mine_resp.status_code == 200
+    assert any(item["id"] == appointment_id for item in mine_resp.json())
+
+    clinician_token = await _login(client, "clinician.tan", "ClinicianInsight!23")
+    clinician_headers = {"Authorization": f"Bearer {clinician_token}"}
+
+    assigned_resp = await client.get("/api/v1/appointments/assigned", headers=clinician_headers)
+    assert assigned_resp.status_code == 200
+    assert any(item["id"] == appointment_id for item in assigned_resp.json())
+
+    update_resp = await client.patch(
+        f"/api/v1/appointments/{appointment_id}",
+        headers=clinician_headers,
+        json={"status": "confirmed"},
+    )
+    assert update_resp.status_code == 200
+    assert update_resp.json()["status"] == "confirmed"

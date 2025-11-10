@@ -9,7 +9,11 @@ const statusClassMap: Record<string, string> = {
   resolved: "success",
   closed: "success",
   new: "warning",
-  "in_review": "warning"
+  "in_review": "warning",
+  requested: "warning",
+  confirmed: "primary",
+  completed: "success",
+  canceled: "danger"
 };
 
 export function StatusPill({ value }: StatusPillProps) {

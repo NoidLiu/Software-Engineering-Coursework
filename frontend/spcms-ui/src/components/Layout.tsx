@@ -24,8 +24,8 @@ const roleNavItems: Record<string, Array<{ path: string; label: string }>> = {
     { path: "/profile", label: "My Profile" }
   ],
   admin: [
+    { path: "/admin/users", label: "User Directory" },
     { path: "/nurse", label: "Nurse Center" },
-    { path: "/clinical", label: "Clinical Hub" },
     { path: "/profile", label: "Directory" }
   ]
 };
@@ -53,6 +53,7 @@ export default function Layout() {
         }}
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
+
           <h1 style={{ margin: 0, fontSize: "1.35rem", color: "#1F5AFF" }}>Metro Health Command</h1>
           <span style={{ fontSize: "0.85rem", color: "#516173" }}>
             Delivering safe, real-time care coordination

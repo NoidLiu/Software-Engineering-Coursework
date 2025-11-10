@@ -20,4 +20,4 @@ class Patient(Base):
     user = relationship("User", back_populates="patient_profile")
     nurse_calls = relationship("NurseCall", back_populates="patient")
     feedback_entries = relationship("Feedback", back_populates="patient")
-
+    appointments = relationship("Appointment", back_populates="patient")

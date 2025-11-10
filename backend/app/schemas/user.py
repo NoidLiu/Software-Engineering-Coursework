@@ -2,6 +2,10 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
 from app.models.user import RoleEnum
 
 
@@ -26,3 +30,11 @@ class UserCreate(BaseModel):
 class UserRead(UserBase):
     ...
 
+
+class UserUpdate(BaseModel):
+    display_name: Optional[str] = None
+    role: Optional[RoleEnum] = None
+    is_active: Optional[bool] = None
+    password: Optional[str] = Field(default=None, min_length=6)
+
+    model_config = {"extra": "forbid"}

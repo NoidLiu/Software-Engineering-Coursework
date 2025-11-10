@@ -14,23 +14,47 @@ interface Feedback {
   created_at: string;
 }
 
+type AppointmentStatus = "requested" | "confirmed" | "completed" | "canceled";
+
+interface Appointment {
+  id: number;
+  patient_name?: string;
+  clinician_name?: string;
+  scheduled_for: string;
+  reason: string;
+  status: AppointmentStatus;
+}
+
 export default function ClinicalInsights() {
   const [feedbackItems, setFeedbackItems] = useState<Feedback[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [isFeedbackLoading, setIsFeedbackLoading] = useState(false);
+  const [isAppointmentLoading, setIsAppointmentLoading] = useState(false);
 
   const fetchFeedback = useCallback(async () => {
-    setIsLoading(true);
+    setIsFeedbackLoading(true);
     try {
       const response = await apiClient.get("/feedback", { params: { statuses: ["new", "in_review"] } });
       setFeedbackItems(response.data);
     } finally {
-      setIsLoading(false);
+      setIsFeedbackLoading(false);
+    }
+  }, []);
+
+  const fetchAppointments = useCallback(async () => {
+    setIsAppointmentLoading(true);
+    try {
+      const response = await apiClient.get("/appointments/assigned");
+      setAppointments(response.data);
+    } finally {
+      setIsAppointmentLoading(false);
     }
   }, []);
 
   useEffect(() => {
     fetchFeedback();
-  }, [fetchFeedback]);
+    fetchAppointments();
+  }, [fetchFeedback, fetchAppointments]);
 
   const closeFeedback = async (id: number) => {
     await apiClient.post(`/feedback/${id}/review`, { status: "closed" });
@@ -40,6 +64,11 @@ export default function ClinicalInsights() {
   const escalateFeedback = async (id: number) => {
     await apiClient.post(`/feedback/${id}/review`, { status: "in_review" });
     await fetchFeedback();
+  };
+
+  const updateAppointmentStatus = async (id: number, status: AppointmentStatus) => {
+    await apiClient.patch(`/appointments/${id}`, { status });
+    await fetchAppointments();
   };
 
   const sentimentAverage =
@@ -57,7 +86,12 @@ export default function ClinicalInsights() {
           accent={feedbackItems.length > 0 ? "warning" : "success"}
         />
         <MetricCard title="Sentiment trend" value={sentimentAverage} subtitle="Calculated from AI scoring" />
-        <MetricCard title="Refresh" value="Manual" subtitle="Use the refresh button to sync instantly" />
+        <MetricCard
+          title="Upcoming appointments"
+          value={appointments.length}
+          subtitle="Scheduled clinician consults"
+          accent={appointments.length > 0 ? "primary" : "success"}
+        />
       </section>
 
       <section className="card" style={{ display: "grid", gap: "1rem" }}>
@@ -68,8 +102,8 @@ export default function ClinicalInsights() {
               Sentiment scores highlight positive or at-risk experiences that require clinician outreach.
             </p>
           </div>
-          <button onClick={fetchFeedback} style={refreshButton} disabled={isLoading}>
-            {isLoading ? "Refreshing..." : "Refresh"}
+          <button onClick={fetchFeedback} style={refreshButton} disabled={isFeedbackLoading}>
+            {isFeedbackLoading ? "Refreshing..." : "Refresh"}
           </button>
         </header>
         {feedbackItems.length === 0 ? (
@@ -123,6 +157,67 @@ export default function ClinicalInsights() {
           </div>
         )}
       </section>
+
+      <section className="card" style={{ display: "grid", gap: "1rem" }}>
+        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <h2 style={{ margin: 0 }}>Clinician Appointments</h2>
+            <p style={{ margin: "0.35rem 0 0", color: "#5f6c83" }}>
+              Confirm or close the consults patients scheduled from their portal.
+            </p>
+          </div>
+          <button onClick={fetchAppointments} style={refreshButton} disabled={isAppointmentLoading}>
+            {isAppointmentLoading ? "Refreshing..." : "Refresh"}
+          </button>
+        </header>
+        {appointments.length === 0 ? (
+          <p>No pending appointments for your list.</p>
+        ) : (
+          <div className="grid" style={{ gap: "0.75rem" }}>
+            {appointments.map((appointment) => (
+              <article
+                key={appointment.id}
+                style={{
+                  border: "1px solid #d6def0",
+                  borderRadius: "16px",
+                  padding: "1rem",
+                  background: "#fff",
+                  display: "grid",
+                  gap: "0.5rem"
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div>
+                    <strong>{appointment.patient_name ?? "Patient"}</strong>
+                    <div style={{ color: "#64748b", fontSize: "0.85rem" }}>
+                      {new Date(appointment.scheduled_for).toLocaleString()}
+                    </div>
+                  </div>
+                  <StatusPill value={appointment.status} />
+                </div>
+                <p style={{ margin: 0, color: "#475569" }}>{appointment.reason}</p>
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                  {appointment.status === "requested" && (
+                    <button style={appointmentButton} onClick={() => updateAppointmentStatus(appointment.id, "confirmed")}>
+                      Confirm
+                    </button>
+                  )}
+                  {appointment.status !== "completed" && appointment.status !== "canceled" && (
+                    <button style={{ ...appointmentButton, background: "#059669" }} onClick={() => updateAppointmentStatus(appointment.id, "completed")}>
+                      Complete
+                    </button>
+                  )}
+                  {appointment.status !== "canceled" && appointment.status !== "completed" && (
+                    <button style={{ ...appointmentButton, background: "#b91c1c" }} onClick={() => updateAppointmentStatus(appointment.id, "canceled")}>
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
@@ -132,6 +227,16 @@ const actionButton: React.CSSProperties = {
   borderRadius: "12px",
   padding: "0.6rem 1rem",
   background: "#0f172a",
+  color: "#fff",
+  fontWeight: 600,
+  cursor: "pointer"
+};
+
+const appointmentButton: React.CSSProperties = {
+  border: "none",
+  borderRadius: "12px",
+  padding: "0.5rem 0.85rem",
+  background: "#1F5AFF",
   color: "#fff",
   fontWeight: 600,
   cursor: "pointer"

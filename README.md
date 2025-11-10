@@ -46,7 +46,7 @@ Frontend (React + Vite) Implementation Steps
 --------------------------------------------
 
 1. **Scaffold**
-   - Generated the Vite React setup inside `frontend/metro-health-ui/`.
+   - Generated the Vite React setup inside `frontend/spcms-ui/`.
    - Added TypeScript configuration (`tsconfig.json`, `tsconfig.node.json`), `vite.config.ts`, and `.env.example` exposing `VITE_API_URL`.
 
 2. **Shared utilities**
@@ -84,17 +84,19 @@ Step-by-Step Usage
 
 2. **Frontend**
    ```bash
-   cd frontend/metro-health-ui
+   cd frontend/spcms-ui
    npm install # Once 
    cp .env.example .env   # edit VITE_API_URL if the backend runs elsewhere, Once
    npm run dev # default port 5173
-   npm run dev # if you want multiple clients to test end-to-end, the next port is 5174
+   npm run dev # if you want multiple clients to test end-to-end, open another terminal, the next ports will be 5174, 5175
    ```
 
 3. **Accounts for testing**
    - Patient portal: `patient.alvarez / PatientPortal!23`
+   - Patient portal (additional sample): `patient.nguyen / PatientPortal!45`
    - Nurse command center: `nurse.johnson / NurseCommand!23`
    - Clinical insights: `clinician.tan / ClinicianInsight!23`
+   - Clinician insights (additional sample): `clinician.singh / ClinicianInsight!45`
    - Administrator: `admin / 123`
 
 4. **Testing**

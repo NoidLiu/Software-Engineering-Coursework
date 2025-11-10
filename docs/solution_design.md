@@ -12,7 +12,7 @@
 ## High-Level Components
 | Layer                    | Component                                   | Responsibilities |
 |--------------------------|----------------------------------------------|------------------|
-| Experience               | React web clients (`frontend/metro-health-ui`) | Patient portal, nurse command center, clinician insights. |
+| Experience               | React web clients (`frontend/spcms-ui`) | Patient portal, nurse command center, clinician insights. |
 | Application (Services)   | FastAPI app (`backend/app/main.py`)          | REST APIs, auth, validation, orchestration, async tasks. |
 | Integration & Events     | Background task dispatcher (`app/core/events.py`) | Alert fan-out, audit trail, simulated streaming feeds. |
 | Data & Observability     | SQLite, JSON store, structured logging       | Persistent records, secure user preferences, audit trails. |
@@ -53,7 +53,7 @@ Documents keyed by user id capturing:
 
 ## Deliverables Overview
 - `backend/` – runnable FastAPI service with config-driven settings, tests, seed scripts.
-- `frontend/metro-health-ui/` – React + Vite app with role-based views.
+- `frontend/spcms-ui/` – React + Vite app with role-based views.
 - `data/` – seed database, JSON profiles, retention policy notes.
 - `docs/` – prompts log, runbook, architecture alignment matrix, testing notes, demo script.
 
