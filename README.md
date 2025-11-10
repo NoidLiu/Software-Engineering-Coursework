@@ -78,17 +78,17 @@ Step-by-Step Usage
    cd backend
    python -m venv .venv
    .\.venv\Scripts\activate
-   pip install -r requirements.txt
+   pip install -r requirements.txt # Once
    uvicorn app.main:app --reload
    ```
 
 2. **Frontend**
    ```bash
    cd frontend/metro-health-ui
-   npm install
-   cp .env.example .env   # edit VITE_API_URL if the backend runs elsewhere
+   npm install # Once 
+   cp .env.example .env   # edit VITE_API_URL if the backend runs elsewhere, Once
    npm run dev # default port 5173
-   npm run dev -- --port 5174 # if you want multiple clients to test end-to-end
+   npm run dev # if you want multiple clients to test end-to-end, the next port is 5174
    ```
 
 3. **Accounts for testing**

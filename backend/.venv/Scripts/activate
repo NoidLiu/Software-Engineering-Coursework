@@ -39,10 +39,10 @@ deactivate nondestructive
 if [ "${OSTYPE:-}" = "cygwin" ] || [ "${OSTYPE:-}" = "msys" ] ; then
     # transform D:\path\to\venv to /d/path/to/venv on MSYS
     # and to /cygdrive/d/path/to/venv on Cygwin
-    export VIRTUAL_ENV=$(cygpath "D:\00000000000000000000000000\2025 Fall\Software Engineering\assignment4\backend\.venv")
+    export VIRTUAL_ENV=$(cygpath "D:\00000000000000000000000000\2025 Fall\Software Engineering\assignment4\Software-Engineering-Coursework\backend\.venv")
 else
     # use the path as-is
-    export VIRTUAL_ENV="D:\00000000000000000000000000\2025 Fall\Software Engineering\assignment4\backend\.venv"
+    export VIRTUAL_ENV="D:\00000000000000000000000000\2025 Fall\Software Engineering\assignment4\Software-Engineering-Coursework\backend\.venv"
 fi
 
 _OLD_VIRTUAL_PATH="$PATH"
