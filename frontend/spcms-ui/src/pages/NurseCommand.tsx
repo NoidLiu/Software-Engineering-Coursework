@@ -13,17 +13,24 @@ interface NurseCall {
   message: string;
 }
 
-const statusFilters = ["open", "acknowledged", "escalated"];
+const activeStatusFilters = ["open", "acknowledged", "escalated"];
+const historyStatusFilters = ["resolved"];
 
 export default function NurseCommand() {
-  const [calls, setCalls] = useState<NurseCall[]>([]);
+  const [activeCalls, setActiveCalls] = useState<NurseCall[]>([]);
+  const [historyCalls, setHistoryCalls] = useState<NurseCall[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [view, setView] = useState<"active" | "history">("active");
 
   const fetchCalls = useCallback(async () => {
     setIsLoading(true);
     try {
-      const response = await apiClient.get("/nurse-calls", { params: { statuses: statusFilters } });
-      setCalls(response.data);
+      const [activeResponse, historyResponse] = await Promise.all([
+        apiClient.get("/nurse-calls", { params: { statuses: activeStatusFilters } }),
+        apiClient.get("/nurse-calls", { params: { statuses: historyStatusFilters } })
+      ]);
+      setActiveCalls(activeResponse.data);
+      setHistoryCalls(historyResponse.data);
     } finally {
       setIsLoading(false);
     }
@@ -53,8 +60,9 @@ export default function NurseCommand() {
     await fetchCalls();
   };
 
-  const activeCount = calls.filter((call) => call.status !== "resolved").length;
-  const emergentCount = calls.filter((call) => call.priority === "emergent").length;
+  const visibleCalls = view === "history" ? historyCalls : activeCalls;
+  const activeCount = activeCalls.length;
+  const emergentCount = activeCalls.filter((call) => call.priority === "emergent").length;
 
   return (
     <div className="grid" style={{ gap: "2rem" }}>
@@ -91,11 +99,31 @@ export default function NurseCommand() {
           </button>
         </header>
 
-        <div className="grid" style={{ gap: "0.75rem" }}>
-          {calls.length === 0 ? (
-            <p>No active calls. Great job keeping the floor calm!</p>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+          <strong>Viewing:</strong>
+          <div style={{ display: "flex", gap: "0.25rem" }}>
+            <button
+              type="button"
+              onClick={() => setView("active")}
+              style={view === "active" ? tabActive : tabInactive}
+            >
+              Active queue
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("history")}
+              style={view === "history" ? tabActive : tabInactive}
+            >
+              History
+            </button>
+          </div>
+        </div>
+
+        <div className="grid" style={scrollGrid}>
+          {visibleCalls.length === 0 ? (
+            <p>{view === "active" ? "No active calls. Great job keeping the floor calm!" : "No resolved calls yet."}</p>
           ) : (
-            calls.map((call) => (
+            visibleCalls.map((call) => (
               <article
                 key={call.id}
                 style={{
@@ -128,7 +156,16 @@ export default function NurseCommand() {
                   <button style={actionButton} onClick={() => acknowledge(call.id)}>
                     Acknowledge
                   </button>
-                  <button style={{ ...actionButton, background: "#059669" }} onClick={() => resolve(call.id)}>
+                  <button
+                    style={{
+                      ...actionButton,
+                      background: "#059669",
+                      opacity: call.status === "acknowledged" || call.status === "escalated" ? 1 : 0.5,
+                      cursor: call.status === "acknowledged" || call.status === "escalated" ? "pointer" : "not-allowed"
+                    }}
+                    disabled={!(call.status === "acknowledged" || call.status === "escalated")}
+                    onClick={() => resolve(call.id)}
+                  >
                     Resolve
                   </button>
                   <button style={{ ...actionButton, background: "#b91c1c" }} onClick={() => escalate(call.id)}>
@@ -157,4 +194,28 @@ const actionButton: React.CSSProperties = {
 const refreshButton: React.CSSProperties = {
   ...actionButton,
   background: "#0f172a"
+};
+
+const tabActive: React.CSSProperties = {
+  border: "none",
+  borderRadius: "999px",
+  background: "#1F5AFF",
+  color: "#fff",
+  padding: "0.35rem 0.9rem",
+  fontWeight: 600,
+  cursor: "pointer"
+};
+
+const tabInactive: React.CSSProperties = {
+  ...tabActive,
+  background: "#e2e8f0",
+  color: "#0f172a"
+};
+
+const scrollGrid: React.CSSProperties = {
+  display: "grid",
+  gap: "0.75rem",
+  maxHeight: "520px",
+  overflowY: "auto",
+  paddingRight: "0.25rem"
 };

@@ -122,9 +122,14 @@ export default function PatientPortal() {
   }, [loadAppointments, loadClinicians]);
 
   const openCalls = useMemo(() => calls.filter((call) => call.status !== "resolved"), [calls]);
+  const resolvedCalls = useMemo(() => calls.filter((call) => call.status === "resolved"), [calls]);
 
   const upcomingAppointments = useMemo(
     () => appointments.filter((appointment) => appointment.status !== "completed" && appointment.status !== "canceled"),
+    [appointments]
+  );
+  const pastAppointments = useMemo(
+    () => appointments.filter((appointment) => appointment.status === "completed" || appointment.status === "canceled"),
     [appointments]
   );
 
@@ -270,7 +275,7 @@ export default function PatientPortal() {
             {calls.length === 0 ? (
               <p>No active requests. You're all caught up!</p>
             ) : (
-              <div className="grid" style={{ gap: "0.75rem" }}>
+              <div className="grid" style={scrollGrid}>
                 {calls.map((call) => (
                   <div
                     key={call.id}
@@ -296,6 +301,37 @@ export default function PatientPortal() {
               </div>
             )}
           </section>
+
+          {resolvedCalls.length > 0 && (
+            <section className="card" style={{ display: "grid", gap: "1rem" }}>
+              <header>
+                <h3 style={{ margin: 0 }}>Recent call history</h3>
+                <p style={{ margin: "0.4rem 0 0", color: "#5f6c83" }}>View the last resolved requests for your room.</p>
+              </header>
+              <div className="grid" style={scrollGrid}>
+                {resolvedCalls.map((call) => (
+                  <div
+                    key={`h-${call.id}`}
+                    style={{
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "14px",
+                      padding: "0.8rem 1rem",
+                      display: "grid",
+                      gap: "0.35rem",
+                      background: "#f9fafc"
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong>Call #{call.id}</strong>
+                      <StatusPill value={call.status} />
+                    </div>
+                    <span style={{ fontSize: "0.9rem", color: "#475569" }}>{call.message}</span>
+                    <small style={{ color: "#7b8797" }}>{new Date(call.created_at).toLocaleString()}</small>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="grid" style={{ gap: "1.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
             <div className="card" style={{ display: "grid", gap: "1rem" }}>
@@ -361,7 +397,7 @@ export default function PatientPortal() {
               {upcomingAppointments.length === 0 ? (
                 <p style={{ margin: 0 }}>No scheduled visits yet.</p>
               ) : (
-                <div className="grid" style={{ gap: "0.75rem" }}>
+                <div className="grid" style={scrollGrid}>
                   {upcomingAppointments.map((appointment) => (
                     <article
                       key={appointment.id}
@@ -386,6 +422,39 @@ export default function PatientPortal() {
               )}
             </div>
           </section>
+
+          {pastAppointments.length > 0 && (
+            <section className="card" style={{ display: "grid", gap: "0.9rem" }}>
+              <header>
+                <h3 style={{ margin: 0 }}>Recent appointment history</h3>
+                <p style={{ margin: "0.35rem 0 0", color: "#5f6c83" }}>
+                  Completed or canceled visits stay here for your reference.
+                </p>
+              </header>
+              <div className="grid" style={scrollGrid}>
+                {pastAppointments.map((appointment) => (
+                  <article
+                    key={`history-${appointment.id}`}
+                    style={{
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "14px",
+                      padding: "0.9rem 1rem",
+                      background: "#fdfdff",
+                      display: "grid",
+                      gap: "0.4rem"
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong>{appointment.clinician_name ?? "Clinician TBD"}</strong>
+                      <StatusPill value={appointment.status} />
+                    </div>
+                    <span style={{ fontSize: "0.9rem", color: "#475569" }}>{appointment.reason}</span>
+                    <small style={{ color: "#7b8797" }}>{new Date(appointment.scheduled_for).toLocaleString()}</small>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
 
@@ -399,8 +468,18 @@ export default function PatientPortal() {
         <form className="grid" style={{ gap: "1rem" }} onSubmit={handleSubmitFeedback}>
           <label style={{ display: "grid", gap: "0.5rem" }}>
             <span>Rating</span>
-            <input type="range" min={1} max={5} value={feedbackRating} onChange={(event) => setFeedbackRating(Number(event.target.value))} />
-            <span style={{ color: "#1F5AFF", fontWeight: 600 }}>{feedbackRating} / 5</span>
+            <div style={ratingGroup}>
+              {[1, 2, 3, 4, 5].map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setFeedbackRating(value)}
+                  style={value === feedbackRating ? ratingButtonActive : ratingButton}
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
           </label>
           <label style={{ display: "grid", gap: "0.5rem" }}>
             <span>Comment</span>
@@ -450,4 +529,38 @@ const primaryButton: React.CSSProperties = {
 const secondaryButton: React.CSSProperties = {
   ...primaryButton,
   background: "#0f172a"
+};
+
+const scrollGrid: React.CSSProperties = {
+  display: "grid",
+  gap: "0.75rem",
+  maxHeight: "320px",
+  paddingRight: "0.25rem",
+  overflowY: "auto"
+};
+
+const ratingGroup: React.CSSProperties = {
+  display: "flex",
+  gap: "0.4rem"
+};
+
+const ratingButtonBase: React.CSSProperties = {
+  borderRadius: "999px",
+  border: "1px solid #cbd5f5",
+  padding: "0.35rem 0.75rem",
+  fontWeight: 600,
+  cursor: "pointer",
+  background: "#fff",
+  color: "#1f2937"
+};
+
+const ratingButton: React.CSSProperties = {
+  ...ratingButtonBase
+};
+
+const ratingButtonActive: React.CSSProperties = {
+  ...ratingButtonBase,
+  background: "#1F5AFF",
+  color: "#fff",
+  borderColor: "#1F5AFF"
 };

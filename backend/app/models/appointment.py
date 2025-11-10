@@ -30,5 +30,5 @@ class Appointment(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
-    patient = relationship("Patient", back_populates="appointments")
-    clinician = relationship("User", back_populates="clinician_appointments")
+    patient = relationship("Patient", back_populates="appointments", lazy="selectin")
+    clinician = relationship("User", back_populates="clinician_appointments", lazy="selectin")

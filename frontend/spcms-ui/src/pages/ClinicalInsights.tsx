@@ -30,6 +30,7 @@ export default function ClinicalInsights() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isFeedbackLoading, setIsFeedbackLoading] = useState(false);
   const [isAppointmentLoading, setIsAppointmentLoading] = useState(false);
+  const [appointmentView, setAppointmentView] = useState<"active" | "history">("active");
 
   const fetchFeedback = useCallback(async () => {
     setIsFeedbackLoading(true);
@@ -71,6 +72,10 @@ export default function ClinicalInsights() {
     await fetchAppointments();
   };
 
+  const upcomingAppointments = appointments.filter((appointment) => appointment.status !== "completed" && appointment.status !== "canceled");
+  const historyAppointments = appointments.filter((appointment) => appointment.status === "completed" || appointment.status === "canceled");
+  const visibleAppointments = appointmentView === "active" ? upcomingAppointments : historyAppointments;
+
   const sentimentAverage =
     feedbackItems.length === 0
       ? "Neutral"
@@ -109,7 +114,7 @@ export default function ClinicalInsights() {
         {feedbackItems.length === 0 ? (
           <p>All caught up! No patient feedback requires review.</p>
         ) : (
-          <div className="grid" style={{ gap: "0.75rem" }}>
+          <div className="grid" style={scrollGrid}>
             {feedbackItems.map((feedback) => (
               <article
                 key={feedback.id}
@@ -170,11 +175,22 @@ export default function ClinicalInsights() {
             {isAppointmentLoading ? "Refreshing..." : "Refresh"}
           </button>
         </header>
-        {appointments.length === 0 ? (
-          <p>No pending appointments for your list.</p>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+          <strong>Viewing:</strong>
+          <div style={{ display: "flex", gap: "0.25rem" }}>
+            <button onClick={() => setAppointmentView("active")} style={appointmentView === "active" ? tabActive : tabInactive}>
+              Active
+            </button>
+            <button onClick={() => setAppointmentView("history")} style={appointmentView === "history" ? tabActive : tabInactive}>
+              History
+            </button>
+          </div>
+        </div>
+        {visibleAppointments.length === 0 ? (
+          <p>{appointmentView === "active" ? "No pending appointments for your list." : "No historical appointments yet."}</p>
         ) : (
-          <div className="grid" style={{ gap: "0.75rem" }}>
-            {appointments.map((appointment) => (
+          <div className="grid" style={scrollGrid}>
+            {visibleAppointments.map((appointment) => (
               <article
                 key={appointment.id}
                 style={{
@@ -245,4 +261,28 @@ const appointmentButton: React.CSSProperties = {
 const refreshButton: React.CSSProperties = {
   ...actionButton,
   background: "#1F5AFF"
+};
+
+const tabActive: React.CSSProperties = {
+  border: "none",
+  borderRadius: "999px",
+  background: "#1F5AFF",
+  color: "#fff",
+  padding: "0.35rem 0.9rem",
+  fontWeight: 600,
+  cursor: "pointer"
+};
+
+const tabInactive: React.CSSProperties = {
+  ...tabActive,
+  background: "#e2e8f0",
+  color: "#0f172a"
+};
+
+const scrollGrid: React.CSSProperties = {
+  display: "grid",
+  gap: "0.75rem",
+  maxHeight: "520px",
+  overflowY: "auto",
+  paddingRight: "0.25rem"
 };
